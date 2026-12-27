@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use saku_core::{CoreError, Dirs};
+use saku_store::Db;
 
 uniffi::setup_scaffolding!("saku");
 
@@ -10,6 +11,18 @@ uniffi::setup_scaffolding!("saku");
 pub enum SakuError {
     #[error("invalid value for {field}")]
     Validation { field: String },
+    #[error("not found")]
+    NotFound,
+    #[error("changed elsewhere")]
+    Conflict,
+    #[error("storage error {detail}")]
+    Storage { detail: String },
+    #[error("i/o error {detail}")]
+    Io { detail: String },
+    #[error("limit exceeded: {limit}")]
+    LimitExceeded { limit: String },
+    #[error("network error {detail}")]
+    Network { detail: String },
 }
 
 impl From<CoreError> for SakuError {
@@ -18,6 +31,14 @@ impl From<CoreError> for SakuError {
             CoreError::Validation { field } => Self::Validation {
                 field: field.to_owned(),
             },
+            CoreError::NotFound => Self::NotFound,
+            CoreError::Conflict => Self::Conflict,
+            CoreError::Storage { detail } => Self::Storage { detail },
+            CoreError::Io { detail } => Self::Io { detail },
+            CoreError::LimitExceeded { limit } => Self::LimitExceeded {
+                limit: limit.to_owned(),
+            },
+            CoreError::Network { detail } => Self::Network { detail },
         }
     }
 }
@@ -32,11 +53,12 @@ pub struct CoreConfig {
 pub struct CoreInfo {
     pub version: String,
     pub arch: String,
+    pub schema_version: u32,
 }
 
 #[derive(uniffi::Object)]
 pub struct SakuCore {
-    _dirs: Dirs,
+    db: Db,
 }
 
 #[uniffi::export]
@@ -44,14 +66,16 @@ impl SakuCore {
     #[uniffi::constructor]
     pub fn open(config: CoreConfig) -> Result<Arc<Self>, SakuError> {
         let dirs = Dirs::new(&config.data_dir, &config.cache_dir)?;
-        Ok(Arc::new(Self { _dirs: dirs }))
+        let db = Db::open(&dirs.data.join("saku.db"))?;
+        Ok(Arc::new(Self { db }))
     }
 
-    pub fn info(&self) -> CoreInfo {
-        CoreInfo {
+    pub fn info(&self) -> Result<CoreInfo, SakuError> {
+        Ok(CoreInfo {
             version: env!("CARGO_PKG_VERSION").to_owned(),
             arch: std::env::consts::ARCH.to_owned(),
-        }
+            schema_version: self.db.schema_version()?,
+        })
     }
 }
 

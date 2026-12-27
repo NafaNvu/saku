@@ -15,5 +15,6 @@ test-hooks = []
 
 [dependencies]
 saku-core = { path = "../saku-core" }
+saku-store = { path = "../saku-store" }
 thiserror.workspace = true
 uniffi.workspace = true

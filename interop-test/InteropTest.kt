@@ -14,6 +14,7 @@ fun main() {
     SakuCore.open(CoreConfig(dataDir = tmp, cacheDir = tmp)).use { core ->
         val info = core.info()
         check("record crosses the boundary", info.version == "0.1.0" && info.arch.isNotEmpty())
+        check("database is migrated", info.schemaVersion == 1u)
     }
 
     val error = runCatching { SakuCore.open(CoreConfig("relative", tmp)) }.exceptionOrNull()

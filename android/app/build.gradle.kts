@@ -12,14 +12,28 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // The release key is never in the repository; CI passes it through the environment.
+    val keystore = System.getenv("SAKU_KEYSTORE_FILE")
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("SAKU_KEYSTORE_PASSWORD")
+            keyAlias = "saku"
+            keyPassword = System.getenv("SAKU_KEYSTORE_PASSWORD")
+        }
+    }
+    // Only for testing the minified build on an x86_64 emulator.
+    val emulatorAbi = providers.gradleProperty("emulatorAbi").isPresent
     buildTypes {
         debug { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            ndk { abiFilters += "arm64-v8a" }
+            ndk { abiFilters += if (emulatorAbi) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a") }
+            signingConfig = signingConfigs.findByName(if (emulatorAbi) "debug" else "release")
         }
     }
     compileOptions {
@@ -34,4 +48,10 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.junit)
+    debugImplementation(platform(libs.compose.bom))
+    debugImplementation(libs.compose.ui.test.manifest)
 }

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/saku-core", "crates/saku-ffi", "crates/uniffi-bindgen"]
+members = ["crates/saku-core", "crates/saku-store", "crates/saku-ffi", "crates/uniffi-bindgen"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +10,8 @@ publish = false
 
 [workspace.dependencies]
 thiserror = "2"
+rusqlite = { version = "0.37", features = ["bundled"] }
+uuid = { version = "1", features = ["v7"] }
 uniffi = "0.33"
 
 # panic stays "unwind" so UniFFI can turn a Rust panic into a Kotlin exception.

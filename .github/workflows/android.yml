@@ -32,7 +32,10 @@ jobs:
           GRADLE_LIB="$(dirname "$(dirname "$(readlink -f "$(command -v gradle)")")")/lib" scripts/test-interop.sh
       - name: Build and lint
         working-directory: android
-        run: gradle :app:lintDebug :app:assembleDebug --stacktrace
+        run: |
+          gradle :app:lintDebug :app:assembleDebug --stacktrace
+          gradle :app:assembleRelease -PemulatorAbi --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release-emulator.apk
       - name: Check 16 KB alignment
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
@@ -44,6 +47,40 @@ jobs:
             echo "$so"
             "$readelf" -lW "$so" | awk '$1=="LOAD" && $NF!="0x4000" && $NF!="0x10000" {bad=1} END {exit bad}'
           done
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator tests (API 26)
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 26, arch: x86_64, script: scripts/emulator-test.sh }
+      - name: Emulator tests (API 35)
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 35, arch: x86_64, target: google_apis, script: scripts/emulator-test.sh }
+      - name: Signed release
+        id: release
+        env:
+          KEYSTORE_B64: ${{ secrets.SAKU_KEYSTORE_BASE64 }}
+          SAKU_KEYSTORE_PASSWORD: ${{ secrets.SAKU_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::Signing secrets are not set, no signed release was built"
+            exit 0
+          fi
+          export SAKU_KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
+          echo "$KEYSTORE_B64" | base64 -d > "$SAKU_KEYSTORE_FILE"
+          (cd android && gradle :app:assembleRelease --no-build-cache --stacktrace)
+          rm "$SAKU_KEYSTORE_FILE"
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+          echo signed=true >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.release.outputs.signed == 'true'
+        with:
+          name: saku-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: saku-debug-apk

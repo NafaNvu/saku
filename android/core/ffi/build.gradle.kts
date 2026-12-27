@@ -57,7 +57,7 @@ androidComponents {
         val task = tasks.register<BuildRust>("buildRust${variant.name.replaceFirstChar(Char::uppercase)}") {
             rustDir = rustRoot
             sources.from(fileTree(rustRoot) { exclude("target/**") })
-            abis = if (variant.buildType == "debug") listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a")
+            abis = if (variant.buildType == "debug" || providers.gradleProperty("emulatorAbi").isPresent) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a")
             ndkDir = androidComponents.sdkComponents.ndkDirectory.map { it.asFile.path }
         }
         variant.sources.jniLibs?.addGeneratedSourceDirectory(task, BuildRust::jniDir)
