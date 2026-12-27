@@ -21,6 +21,7 @@ import nafa.nekolabs.saku.ui.userMessage
 /** A tile per working tool. Tools are added here as their modules land. */
 enum class Tool(val id: String, val title: String, val hint: String) {
     CAPTURE("capture", "Tangkap Cepat", "Simpan teks dan tautan"),
+    NOTES("notes", "Catatan & Tugas", "Tulis, cari, ingatkan"),
 }
 
 @Composable
