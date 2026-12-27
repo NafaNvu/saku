@@ -2,19 +2,23 @@
 
 | Module | State |
 | --- | --- |
-| 1. Foundation | Rust part verified. Android Gradle project and CI written, **never built** |
-| 2. Kotlin-Rust interop | Verified on a Linux x86_64 host, **not on Android** |
+| 1. Foundation | Built in CI. **Not yet run on a device** |
+| 2. Kotlin-Rust interop | Tested on Linux x86_64 (local and CI). **Not yet run on Android** |
 | 3-10 | Not started |
 
-## Verified
-- `cargo clippy --workspace --all-targets --all-features -- -D warnings`: clean
+## Verified in GitHub Actions (run 52097341797, branch `foundation`)
+- `cargo fmt --check`, `cargo clippy -D warnings`
 - `cargo test --workspace`: 3 passed
-- `scripts/test-interop.sh`: 5 checks passed (record, typed error, use after close, panic, recovery)
+- `scripts/test-interop.sh`: 5 checks passed
+- `gradle :app:lintDebug :app:assembleDebug`: successful
+- 16 KB zip and ELF alignment check of the debug APK: passed
+- APK holds `libsaku.so` for arm64-v8a and x86_64
 
 ## Not verified
-- Gradle configuration, dependency versions, Compose UI, lint
-- Cross-compilation for arm64-v8a and x86_64, 16 KB alignment
-- The CI workflow itself. No APK exists yet.
+- Installing and launching the APK on a phone or emulator
+- Release build (R8 and the keep rules)
 
-Reason: the build workspace cannot reach Google's Maven/SDK hosts, Maven Central or the
-Rust Android targets.
+## Known housekeeping
+- The workflow's actions run on a deprecated Node 20 runtime (warning only).
+- Debug APKs are signed with a key generated on each CI machine, so a newer build
+  may need the old one uninstalled first. Fix before the app stores real data.
