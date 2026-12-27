@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../android"
 if ! gradle :app:connectedDebugAndroidTest; then
   # The HTML report cannot be read from the log, so print the failures here.
   find app/build -path '*androidTest-results*' -name '*.xml' -exec grep -A14 '<failure' {} + | head -80
-  adb logcat -d | grep -E 'AndroidRuntime|TestRunner|UnsatisfiedLink|SakuException' | tail -60
+  adb logcat -d | grep -E ' E SAKU |AndroidRuntime|UnsatisfiedLink|Caused by' | head -60
   exit 1
 fi
 apk=app/build/outputs/apk/release-emulator.apk

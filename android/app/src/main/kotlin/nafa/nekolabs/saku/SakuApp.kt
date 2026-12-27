@@ -1,6 +1,7 @@
 package nafa.nekolabs.saku
 
 import android.app.Application
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nafa.nekolabs.saku.ffi.CoreConfig
@@ -14,5 +15,8 @@ class SakuApp : Application() {
     }
 
     suspend fun <T> core(block: (SakuCore) -> T): Result<T> =
-        withContext(Dispatchers.IO) { runCatching { block(lazyCore) } }
+        withContext(Dispatchers.IO) {
+            // Core errors carry codes only, never user content, so they are safe to log.
+            runCatching { block(lazyCore) }.onFailure { Log.e("SAKU", "core call failed", it) }
+        }
 }
