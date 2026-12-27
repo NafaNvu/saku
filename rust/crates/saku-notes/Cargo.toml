@@ -1,0 +1,10 @@
+[package]
+name = "saku-notes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+saku-core = { path = "../saku-core" }
+saku-store = { path = "../saku-store" }

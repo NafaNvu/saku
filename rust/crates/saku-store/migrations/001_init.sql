@@ -41,7 +41,7 @@ CREATE VIRTUAL TABLE search_index USING fts5(
   item_id UNINDEXED, title, body,
   tokenize = 'unicode61 remove_diacritics 2'
 );
-CREATE TRIGGER capture_ai AFTER INSERT ON capture BEGIN
+CREATE TRIGGER capture_ai AFTER INSERT ON capture WHEN new.sensitive = 0 BEGIN
   INSERT INTO search_index(item_id, title, body) VALUES (new.item_id, '', new.content);
 END;
 CREATE TRIGGER note_ai AFTER INSERT ON note BEGIN

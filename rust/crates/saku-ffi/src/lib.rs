@@ -7,6 +7,8 @@ use saku_store::Db;
 
 uniffi::setup_scaffolding!("saku");
 
+mod notes;
+
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum SakuError {
     #[error("invalid value for {field}")]
@@ -58,7 +60,7 @@ pub struct CoreInfo {
 
 #[derive(uniffi::Object)]
 pub struct SakuCore {
-    db: Db,
+    pub(crate) db: Db,
 }
 
 #[uniffi::export]

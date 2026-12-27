@@ -533,9 +533,18 @@ name = "saku-ffi"
 version = "0.1.0"
 dependencies = [
  "saku-core",
+ "saku-notes",
  "saku-store",
  "thiserror",
  "uniffi",
+]
+
+[[package]]
+name = "saku-notes"
+version = "0.1.0"
+dependencies = [
+ "saku-core",
+ "saku-store",
 ]
 
 [[package]]

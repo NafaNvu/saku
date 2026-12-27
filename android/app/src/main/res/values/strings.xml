@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">SAKU</string>
+    <string name="capture_label">Tangkap ke SAKU</string>
 </resources>

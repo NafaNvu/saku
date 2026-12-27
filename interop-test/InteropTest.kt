@@ -27,5 +27,20 @@ fun main() {
     check("Rust panic becomes an exception", panic != null && panic.javaClass.simpleName == "InternalException")
     check("library still works after a panic", SakuCore.open(CoreConfig(tmp, tmp)).use { it.info().version == "0.1.0" })
 
+    val dir = java.nio.file.Files.createTempDirectory("saku").toFile()
+    SakuCore.open(CoreConfig(dir.path, dir.path)).use { core ->
+        core.captureAdd("https://example.com", "paste", false)
+        check("capture is classified", core.captureList(10u).single().kind == "url")
+        val note = core.noteCreate("Belanja", "kopi \u2615 \ud83d\ude00")
+        check("unicode text round trips", core.noteGet(note.id).body == "kopi \u2615 \ud83d\ude00")
+        check("search finds the note", core.noteList("kop", false, 10u).single().id == note.id)
+        core.noteUpdate(note.id, note.revision, "Belanja", "teh")
+        val stale = runCatching { core.noteUpdate(note.id, note.revision, "a", "b") }.exceptionOrNull()
+        check("stale update is a conflict", stale is SakuException.Conflict)
+        val task = core.taskCreate("minum", "", System.currentTimeMillis() + 60_000, "daily")
+        check("repeat creates the next task", core.taskComplete(task.id, 420) != null)
+    }
+    dir.deleteRecursively()
+
     println("$passed checks passed")
 }

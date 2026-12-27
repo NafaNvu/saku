@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/saku-core", "crates/saku-store", "crates/saku-ffi", "crates/uniffi-bindgen"]
+members = ["crates/saku-core", "crates/saku-store", "crates/saku-notes", "crates/saku-ffi", "crates/uniffi-bindgen"]
 
 [workspace.package]
 version = "0.1.0"
