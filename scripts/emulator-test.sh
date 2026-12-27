@@ -11,7 +11,7 @@ fi
 apk=app/build/outputs/apk/release-emulator.apk
 adb uninstall nafa.nekolabs.saku || true
 adb install "$apk"
-adb logcat -c
+adb logcat -c || true # "failed to clear" is common on old images
 adb shell am start -W -n nafa.nekolabs.saku/.MainActivity
 sleep 8
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null
