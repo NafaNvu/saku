@@ -2,7 +2,12 @@
 # Runs on a booted emulator: UI tests, then a launch check of the minified build.
 set -euo pipefail
 cd "$(dirname "$0")/../android"
-gradle :app:connectedDebugAndroidTest --stacktrace
+if ! gradle :app:connectedDebugAndroidTest; then
+  # The HTML report cannot be read from the log, so print the failures here.
+  find app/build -path '*androidTest-results*' -name '*.xml' -exec grep -A14 '<failure' {} + | head -80
+  adb logcat -d | grep -E 'AndroidRuntime|TestRunner|UnsatisfiedLink|SakuException' | tail -60
+  exit 1
+fi
 apk=app/build/outputs/apk/release-emulator.apk
 adb uninstall nafa.nekolabs.saku || true
 adb install "$apk"
