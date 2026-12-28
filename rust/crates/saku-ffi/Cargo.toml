@@ -18,5 +18,6 @@ saku-core = { path = "../saku-core" }
 saku-store = { path = "../saku-store" }
 saku-notes = { path = "../saku-notes" }
 saku-files = { path = "../saku-files" }
+saku-codec = { path = "../saku-codec" }
 thiserror.workspace = true
 uniffi.workspace = true

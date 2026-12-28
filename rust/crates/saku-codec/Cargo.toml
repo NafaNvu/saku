@@ -1,0 +1,11 @@
+[package]
+name = "saku-codec"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+saku-core = { path = "../saku-core" }
+rxing.workspace = true
+base64.workspace = true

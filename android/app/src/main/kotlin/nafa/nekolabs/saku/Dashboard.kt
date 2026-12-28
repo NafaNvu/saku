@@ -23,6 +23,8 @@ enum class Tool(val id: String, val title: String, val hint: String) {
     CAPTURE("capture", "Tangkap Cepat", "Simpan teks dan tautan"),
     NOTES("notes", "Catatan & Tugas", "Tulis, cari, ingatkan"),
     FILES("files", "Perkakas Berkas", "Hash, ZIP, enkripsi"),
+    QR("qr", "Kode QR", "Buat dan pindai"),
+    CONVERT("convert", "Konverter", "Satuan, basis, Base64"),
 }
 
 @Composable
@@ -37,6 +39,7 @@ fun Dashboard(onOpen: (Tool) -> Unit) {
     Screen("SAKU") {
         LazyVerticalGrid(
             GridCells.Adaptive(150.dp),
+            modifier = Modifier.weight(1f, fill = false),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

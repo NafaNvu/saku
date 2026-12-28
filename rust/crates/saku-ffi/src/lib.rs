@@ -7,6 +7,7 @@ use saku_store::Db;
 
 uniffi::setup_scaffolding!("saku");
 
+mod codec;
 mod files;
 mod notes;
 

@@ -42,5 +42,13 @@ fun main() {
     }
     dir.deleteRecursively()
 
+    val qr = qrEncode("uji")
+    val side = qr.size.toInt() * 4
+    val luma = ByteArray(side * side) { i ->
+        val module = (i / side / 4) * qr.size.toInt() + (i % side) / 4
+        if (qr.dark[module]) 0 else -1
+    }
+    check("QR survives a byte array round trip", qrDecode(luma, side.toUInt(), side.toUInt(), side.toUInt()) == "uji")
+
     println("$passed checks passed")
 }

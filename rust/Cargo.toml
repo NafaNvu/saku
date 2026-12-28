@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/saku-core", "crates/saku-store", "crates/saku-notes", "crates/saku-files", "crates/saku-ffi", "crates/uniffi-bindgen"]
+members = ["crates/saku-core", "crates/saku-store", "crates/saku-notes", "crates/saku-files", "crates/saku-codec", "crates/saku-ffi", "crates/uniffi-bindgen"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,8 @@ publish = false
 thiserror = "2"
 age = "0.11"
 sha2 = "0.10"
+rxing = { version = "0.9", default-features = false, features = ["encoders", "decoders", "encoding_rs", "qrcode"] }
+base64 = "0.22"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 uuid = { version = "1", features = ["v7"] }
