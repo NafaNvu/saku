@@ -25,6 +25,7 @@ enum class Tool(val id: String, val title: String, val hint: String) {
     FILES("files", "Perkakas Berkas", "Hash, ZIP, enkripsi"),
     QR("qr", "Kode QR", "Buat dan pindai"),
     CONVERT("convert", "Konverter", "Satuan, basis, Base64"),
+    NETWORK("network", "Jaringan", "DNS, port, HTTP/TLS"),
 }
 
 @Composable

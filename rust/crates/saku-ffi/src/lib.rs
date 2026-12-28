@@ -9,6 +9,7 @@ uniffi::setup_scaffolding!("saku");
 
 mod codec;
 mod files;
+mod net;
 mod notes;
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
