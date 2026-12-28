@@ -38,6 +38,9 @@ impl Db {
             .map_err(db_err)?;
         conn.pragma_update(None, "foreign_keys", true)
             .map_err(db_err)?;
+        // Deleted text (including expired sensitive captures) is overwritten, not just unlinked.
+        conn.pragma_update(None, "secure_delete", true)
+            .map_err(db_err)?;
         migrate(&mut conn)?;
         Ok(Self(Mutex::new(conn)))
     }

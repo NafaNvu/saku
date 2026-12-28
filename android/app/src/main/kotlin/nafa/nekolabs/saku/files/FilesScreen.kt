@@ -10,26 +10,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,10 +80,11 @@ private object FileRunner {
 fun FilesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val resolver = context.applicationContext.contentResolver
-    var passphrase by remember { mutableStateOf("") } // deliberately never saved
+    val passphraseField = remember { TextFieldState() } // deliberately never saved
+    val passphrase = passphraseField.text.toString()
     var expected by rememberSaveable { mutableStateOf("") }
     var source by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val zipInputs = remember { mutableStateListOf<Uri>() }
+    var zipInputs by rememberSaveable { mutableStateOf(emptyList<Uri>()) }
     val running = FileRunner.job
 
     LaunchedEffect(running) {
@@ -107,17 +108,19 @@ fun FilesScreen(onBack: () -> Unit) {
     }
 
     val zipOutput = rememberLauncherForActivityResult(CreateDocument("application/zip")) { target ->
-        val inputs = zipInputs.toList()
+        val inputs = zipInputs
+        // The selection can be lost if Android rebuilt the screen behind the picker.
+        if (target != null && inputs.isEmpty()) resolver.discard(target)
         if (target != null && inputs.isNotEmpty()) FileRunner.start({ resolver.discard(target) }) { job ->
-            val opened = inputs.map { NamedFd(resolver.displayName(it), resolver.detach(it, "r")) }
-            val count = fileZip(opened, resolver.detach(target, "rwt"), job)
+            val names = inputs.map { resolver.displayName(it) }
+            val fds = resolver.detachAll(inputs.map { it to "r" } + (target to "rwt"))
+            val count = fileZip(names.mapIndexed { i, name -> NamedFd(name, fds[i]) }, fds.last(), job)
             "$count berkas dikompres"
         }
     }
     val zipPick = rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
-            zipInputs.clear()
-            zipInputs.addAll(uris)
+            zipInputs = uris
             zipOutput.launch("arsip.zip")
         }
     }
@@ -140,7 +143,8 @@ fun FilesScreen(onBack: () -> Unit) {
         val input = source
         val secret = passphrase
         if (target != null && input != null) FileRunner.start({ resolver.discard(target) }) { job ->
-            fileEncrypt(resolver.detach(input, "r"), resolver.detach(target, "wt"), secret, job)
+            val (from, to) = resolver.detachAll(listOf(input to "r", target to "wt"))
+            fileEncrypt(from, to, secret, job)
             "Berkas terenkripsi dibuat. Berkas asli tidak dihapus."
         }
     }
@@ -154,7 +158,8 @@ fun FilesScreen(onBack: () -> Unit) {
         val input = source
         val secret = passphrase
         if (target != null && input != null) FileRunner.start({ resolver.discard(target) }) { job ->
-            fileDecrypt(resolver.detach(input, "r"), resolver.detach(target, "wt"), secret, job)
+            val (from, to) = resolver.detachAll(listOf(input to "r", target to "wt"))
+            fileDecrypt(from, to, secret, job)
             "Berkas didekripsi"
         }
     }
@@ -185,10 +190,9 @@ fun FilesScreen(onBack: () -> Unit) {
             }
 
             Text("Enkripsi (format age)", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                passphrase, { passphrase = it }, Modifier.fillMaxWidth(),
-                label = { Text("Kata sandi (min. 8 karakter)") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+            OutlinedSecureTextField(
+                passphraseField, Modifier.fillMaxWidth(),
+                label = { Text("Kata sandi (min. 8 karakter)") },
             )
             Text("Kata sandi yang lupa tidak bisa dipulihkan.", style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

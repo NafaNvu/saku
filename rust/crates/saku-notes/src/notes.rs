@@ -94,7 +94,10 @@ pub fn update(db: &Db, id: &str, expected_revision: i64, title: &str, body: &str
     get(db, id)
 }
 
-/// Pinned first, then newest. A blank query lists everything.
+/// Characters of the body returned by [`list`]; [`get`] returns all of it.
+const PREVIEW_CHARS: usize = 300;
+
+/// Pinned first, then newest. A blank query lists everything. Bodies are previews.
 pub fn list(db: &Db, query: &str, trashed: bool, limit: u32) -> Result<Vec<Note>> {
     let c = db.conn();
     let deleted = if trashed { "IS NOT NULL" } else { "IS NULL" };
@@ -104,10 +107,12 @@ pub fn list(db: &Db, query: &str, trashed: bool, limit: u32) -> Result<Vec<Note>
     } else {
         "AND ?2 IS NULL"
     };
+    let preview = SELECT.replace("n.body_md", &format!("substr(n.body_md,1,{PREVIEW_CHARS})"));
+    // Filtering on kind lets the `item_list` index provide both the rows and their order.
     let mut q = c
         .prepare(&format!(
-            "{SELECT} WHERE i.deleted_at {deleted} {filter}
-             ORDER BY i.pinned DESC, i.updated_at DESC, i.id DESC LIMIT ?1"
+            "{preview} WHERE i.kind = 'note' AND i.deleted_at {deleted} {filter}
+             ORDER BY i.pinned DESC, i.updated_at DESC, i.id LIMIT ?1"
         ))
         .map_err(db_err)?;
     let rows = q.query_map(params![limit, fts], map).map_err(db_err)?;
@@ -176,6 +181,42 @@ mod tests {
         create(&db, "a", "b").unwrap();
         for q in ["\"", "a OR", "NEAR(", "*", "col:x", "-a"] {
             list(&db, q, false, 10).unwrap();
+        }
+    }
+
+    #[test]
+    fn list_returns_previews_and_get_the_whole_body() {
+        let db = test_db();
+        let body = "a".repeat(5_000);
+        let n = create(&db, "panjang", &body).unwrap();
+        assert_eq!(
+            list(&db, "", false, 10).unwrap()[0].body.len(),
+            PREVIEW_CHARS
+        );
+        assert_eq!(get(&db, &n.id).unwrap().body, body);
+    }
+
+    /// Run with `cargo test --release -p saku-notes -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "timing, not a correctness check"]
+    fn timing_with_five_thousand_notes() {
+        let db = test_db();
+        let filler = "kata lain di dalam catatan ".repeat(80);
+        let start = std::time::Instant::now();
+        for i in 0..5_000 {
+            create(&db, &format!("Catatan {i}"), &filler).unwrap();
+        }
+        println!("insert 5000: {:?}", start.elapsed());
+        for (name, query) in [
+            ("list 200", ""),
+            ("search rare", "4999"),
+            ("search common", "kata"),
+        ] {
+            let start = std::time::Instant::now();
+            for _ in 0..20 {
+                list(&db, query, false, 200).unwrap();
+            }
+            println!("{name}: {:?} per call", start.elapsed() / 20);
         }
     }
 

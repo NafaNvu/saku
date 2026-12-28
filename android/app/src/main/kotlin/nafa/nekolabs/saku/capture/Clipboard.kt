@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Build
 import android.os.PersistableBundle
 
 /** Largest text accepted from another app or the clipboard. */
@@ -17,8 +16,7 @@ fun readClipboard(context: Context): Clip? {
     val clip = context.getSystemService(ClipboardManager::class.java).primaryClip ?: return null
     val text = clip.getItemAt(0)?.coerceToText(context)?.toString()?.take(MAX_INPUT)
     if (text.isNullOrBlank()) return null
-    val sensitive = Build.VERSION.SDK_INT >= 24 &&
-        clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
+    val sensitive = clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
     return Clip(text, sensitive)
 }
 

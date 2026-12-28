@@ -43,8 +43,11 @@ pub fn decode(luma: &[u8], width: u32, height: u32, stride: u32) -> Result<Optio
     if u64::from(width) * u64::from(height) > MAX_PIXELS {
         return Err(bad);
     }
-    let needed = (height as usize - 1) * stride as usize + width as usize;
-    if luma.len() < needed {
+    // A hostile stride must not overflow `usize` on 32-bit phones.
+    let needed = (height as usize - 1)
+        .checked_mul(stride as usize)
+        .and_then(|n| n.checked_add(width as usize));
+    if needed.is_none_or(|n| luma.len() < n) {
         return Err(bad);
     }
     let mut tight = Vec::with_capacity(width as usize * height as usize);
@@ -92,6 +95,7 @@ mod tests {
         assert_eq!(decode(&[255; 10_000], 100, 100, 100).unwrap(), None);
         assert!(decode(&[0; 10], 100, 100, 100).is_err());
         assert!(decode(&[0; 100], 10, 10, 5).is_err());
+        assert!(decode(&[0; 100], 10, 4096, u32::MAX).is_err());
         assert!(encode("").is_err());
         assert!(encode(&"a".repeat(MAX_PAYLOAD_BYTES + 1)).is_err());
     }

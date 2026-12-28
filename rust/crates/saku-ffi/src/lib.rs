@@ -76,6 +76,8 @@ impl SakuCore {
     pub fn open(config: CoreConfig) -> Result<Arc<Self>, SakuError> {
         let dirs = Dirs::new(&config.data_dir, &config.cache_dir)?;
         let db = Db::open(&dirs.data.join("saku.db"))?;
+        // Expired sensitive captures go as soon as the app starts, not when their screen opens.
+        saku_notes::capture::purge_expired(&db, saku_core::now_ms())?;
         Ok(Arc::new(Self { db }))
     }
 

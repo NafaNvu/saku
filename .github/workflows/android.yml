@@ -15,7 +15,7 @@ jobs:
         run: |
           rustup update stable && rustup default stable
           rustup component add clippy rustfmt
-          rustup target add aarch64-linux-android x86_64-linux-android
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
           cargo install cargo-ndk --locked
       - name: Android SDK
         run: '"$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.1" "ndk;28.2.13676358"'
@@ -33,7 +33,13 @@ jobs:
       - name: Build and lint
         working-directory: android
         run: |
-          gradle :app:lintDebug :app:assembleDebug --stacktrace
+          gradle :app:lintDebug :app:assembleDebug --stacktrace || { cat app/build/reports/lint-results-debug.txt; exit 1; }
+          echo "--- lint report ---"; cat app/build/reports/lint-results-debug.txt
+          gradle :app:bundleRelease --stacktrace
+          echo "--- runtime dependencies on Google Play services (expected: none) ---"
+          gradle :app:dependencies --configuration releaseRuntimeClasspath > /tmp/deps.txt
+          if grep -E 'com\.google\.(android\.gms|firebase)' /tmp/deps.txt; then exit 1; fi
+          echo none
           gradle :app:assembleRelease -PemulatorAbi --stacktrace
           cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release-emulator.apk
       - name: Check 16 KB alignment
@@ -43,7 +49,7 @@ jobs:
           "$zipalign" -c -P 16 4 "$apk"
           readelf="$(ls "$ANDROID_HOME"/ndk/28.2.13676358/toolchains/llvm/prebuilt/*/bin/llvm-readelf)"
           unzip -q "$apk" 'lib/*' -d /tmp/apk
-          for so in /tmp/apk/lib/*/*.so; do
+          for so in /tmp/apk/lib/arm64-v8a/*.so /tmp/apk/lib/x86_64/*.so; do
             echo "$so"
             "$readelf" -lW "$so" | awk '$1=="LOAD" && $NF!="0x4000" && $NF!="0x10000" {bad=1} END {exit bad}'
           done
@@ -57,7 +63,7 @@ jobs:
         with: { api-level: 26, arch: x86_64, script: scripts/emulator-test.sh }
       - name: Emulator tests (API 35)
         uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 35, arch: x86_64, target: google_apis, script: scripts/emulator-test.sh }
+        with: { api-level: 35, arch: x86_64, target: google_apis, script: scripts/emulator-test.sh large-font }
       - name: Signed release
         id: release
         env:
@@ -70,7 +76,7 @@ jobs:
           fi
           export SAKU_KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
           echo "$KEYSTORE_B64" | base64 -d > "$SAKU_KEYSTORE_FILE"
-          (cd android && gradle :app:assembleRelease --no-build-cache --stacktrace)
+          (cd android && gradle :app:assembleRelease :app:bundleRelease --no-build-cache --stacktrace)
           rm "$SAKU_KEYSTORE_FILE"
           apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
           "$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
@@ -80,6 +86,11 @@ jobs:
         with:
           name: saku-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saku-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

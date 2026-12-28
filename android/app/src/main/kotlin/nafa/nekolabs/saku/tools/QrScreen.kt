@@ -48,6 +48,7 @@ import nafa.nekolabs.saku.ui.userMessage
 fun QrScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     var draft by rememberSaveable { mutableStateOf("") }
     var scanned by rememberSaveable { mutableStateOf<String?>(null) }
     var scanning by remember { mutableStateOf(false) }
@@ -71,7 +72,7 @@ fun QrScreen(onBack: () -> Unit) {
     Screen("Kode QR", onBack) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
+                if (hasCamera) Button(onClick = {
                     error = null
                     scanned = null
                     if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {

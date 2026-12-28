@@ -18,6 +18,9 @@ pub struct Capture {
     pub updated_at: i64,
 }
 
+/// Characters of a capture returned by [`list`]; [`get`] returns all of it.
+const PREVIEW_CHARS: usize = 500;
+
 /// A cheap guess used only for labelling.
 pub fn classify(text: &str) -> &'static str {
     let t = text.trim();
@@ -109,13 +112,22 @@ pub fn add(db: &Db, text: &str, source: &str, sensitive: bool) -> Result<Capture
 pub fn list(db: &Db, limit: u32) -> Result<Vec<Capture>> {
     purge_expired(db, now_ms())?;
     let c = db.conn();
+    // Long text is cut so that a full list stays small in memory.
+    let preview = SELECT.replace("c.content", &format!("substr(c.content,1,{PREVIEW_CHARS})"));
     let mut q = c
         .prepare(&format!(
-            "{SELECT} ORDER BY i.updated_at DESC, i.id DESC LIMIT ?1"
+            "{preview} WHERE i.kind = 'capture'
+             ORDER BY i.pinned DESC, i.updated_at DESC, i.id LIMIT ?1"
         ))
         .map_err(db_err)?;
     let rows = q.query_map([limit], map).map_err(db_err)?;
     rows.collect::<saku_store::rusqlite::Result<_>>()
+        .map_err(db_err)
+}
+
+pub fn get(db: &Db, id: &str) -> Result<Capture> {
+    db.conn()
+        .query_row(&format!("{SELECT} WHERE i.id = ?1"), [id], map)
         .map_err(db_err)
 }
 
@@ -140,14 +152,12 @@ pub fn delete(db: &Db, id: &str) -> Result<()> {
 
 /// Moves a capture into a note or a task. The capture is removed.
 pub fn promote(db: &Db, id: &str, to_task: bool) -> Result<String> {
-    let content: String = db
-        .conn()
-        .query_row(
-            "SELECT content FROM capture WHERE item_id = ?1",
-            [id],
-            |r| r.get(0),
-        )
-        .map_err(db_err)?;
+    let capture = get(db, id)?;
+    // A note or task would keep the text past its expiry and make it searchable.
+    if capture.sensitive {
+        return Err(CoreError::Validation { field: "sensitive" });
+    }
+    let content = capture.content;
     let title: String = content
         .lines()
         .next()
@@ -201,6 +211,20 @@ mod tests {
             purge_expired(&db, now_ms() + SENSITIVE_TTL_MS + 1).unwrap(),
             1
         );
+    }
+
+    #[test]
+    fn list_is_a_preview_and_sensitive_text_is_not_promoted() {
+        let db = test_db();
+        let long = "é".repeat(PREVIEW_CHARS * 3);
+        let a = add(&db, &long, "paste", false).unwrap();
+        assert_eq!(
+            list(&db, 10).unwrap()[0].content.chars().count(),
+            PREVIEW_CHARS
+        );
+        assert_eq!(get(&db, &a.id).unwrap().content, long);
+        let s = add(&db, "rahasia", "paste", true).unwrap();
+        assert!(promote(&db, &s.id, false).is_err());
     }
 
     #[test]

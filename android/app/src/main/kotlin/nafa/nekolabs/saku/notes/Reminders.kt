@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -36,11 +35,12 @@ fun scheduleReminders(context: Context, core: SakuCore) {
     }
 }
 
-/** Also handles reboot, which clears all alarms. */
+/** Also handles reboot and app updates, after which alarms must be set again. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(EXTRA_ID)
-        if (id == null && intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val restart = intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        if (id == null && !restart) return
         val app = context.applicationContext as SakuApp
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
@@ -54,15 +54,11 @@ class ReminderReceiver : BroadcastReceiver() {
 
     private fun notify(context: Context, id: String, title: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val builder = if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Pengingat tugas", NotificationManager.IMPORTANCE_DEFAULT))
-            android.app.Notification.Builder(context, CHANNEL)
-        } else {
-            return
-        }
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Pengingat tugas", NotificationManager.IMPORTANCE_DEFAULT))
+        val builder = android.app.Notification.Builder(context, CHANNEL)
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         // Lock screens show only that a reminder exists, not its text.
-        val notification = builder.setSmallIcon(R.drawable.ic_launcher).setContentTitle(title)
+        val notification = builder.setSmallIcon(R.drawable.ic_task).setContentTitle(title)
             .setContentIntent(open).setAutoCancel(true)
             .setVisibility(android.app.Notification.VISIBILITY_PRIVATE).build()
         // Without the permission the system silently drops the notification.

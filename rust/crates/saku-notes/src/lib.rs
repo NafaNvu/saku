@@ -3,6 +3,7 @@
 
 pub mod capture;
 pub mod notes;
+pub mod overview;
 pub mod tasks;
 
 use saku_core::{CoreError, Result, now_ms};

@@ -29,7 +29,7 @@ import nafa.nekolabs.saku.ui.load
 import nafa.nekolabs.saku.ui.rememberActions
 
 @Composable
-fun CaptureScreen(onBack: () -> Unit) {
+fun CaptureScreen(onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val actions = rememberActions()
     var draft by rememberSaveable { mutableStateOf("") }
@@ -60,7 +60,10 @@ fun CaptureScreen(onBack: () -> Unit) {
                         Text(if (item.sensitive) "••••••" else item.content, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text(item.kind, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         Row {
-                            TextButton(onClick = { copyToClipboard(context, item.content, item.sensitive) }) { Text("Salin") }
+                            // The list holds only a preview, so copying reads the whole text.
+                            TextButton(onClick = {
+                                actions.run({ it.captureGet(item.id) }) { full -> copyToClipboard(context, full.content, full.sensitive) }
+                            }) { Text("Salin") }
                             if (!item.sensitive) {
                                 TextButton(onClick = { actions.run({ it.capturePromote(item.id, false) }) }) { Text("Jadi catatan") }
                                 TextButton(onClick = { actions.run({ it.capturePromote(item.id, true) }) }) { Text("Jadi tugas") }

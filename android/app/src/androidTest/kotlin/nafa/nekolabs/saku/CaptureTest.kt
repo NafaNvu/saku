@@ -1,6 +1,6 @@
 package nafa.nekolabs.saku
 
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,7 +17,7 @@ class CaptureTest {
 
     @Test
     fun typedTextIsStoredAndClassified() {
-        ui.openTool("Tangkap Cepat")
+        ui.onNodeWithTag("nav-capture").performClick()
         ui.onNodeWithTag("capture-input").performTextInput("https://example.com/uji")
         ui.onNodeWithText("Simpan").performClick()
         ui.waitUntil(15_000) { ui.onAllNodesWithText("url").fetchSemanticsNodes().isNotEmpty() }

@@ -10,8 +10,8 @@ android {
         applicationId = "nafa.nekolabs.saku"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // The release key is never in the repository; CI passes it through the environment.
@@ -27,12 +27,12 @@ android {
     // Only for testing the minified build on an x86_64 emulator.
     val emulatorAbi = providers.gradleProperty("emulatorAbi").isPresent
     buildTypes {
-        debug { ndk { abiFilters += listOf("arm64-v8a", "x86_64") } }
+        debug { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") } }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            ndk { abiFilters += if (emulatorAbi) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a") }
+            ndk { abiFilters += listOfNotNull("arm64-v8a", "armeabi-v7a", "x86_64".takeIf { emulatorAbi }) }
             signingConfig = signingConfigs.findByName(if (emulatorAbi) "debug" else "release")
         }
     }
@@ -41,6 +41,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    lint { textReport = true }
 }
 
 dependencies {

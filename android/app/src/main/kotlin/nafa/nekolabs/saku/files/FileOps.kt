@@ -2,6 +2,7 @@ package nafa.nekolabs.saku.files
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import java.io.FileNotFoundException
@@ -15,6 +16,21 @@ fun ContentResolver.displayName(uri: Uri): String =
 /** Returns a descriptor that Rust owns and closes. */
 fun ContentResolver.detach(uri: Uri, mode: String): Int =
     (openFileDescriptor(uri, mode) ?: throw FileNotFoundException()).detachFd()
+
+/**
+ * Opens several files and only then hands their descriptors to Rust. If one of them cannot be
+ * opened, the ones already open are closed instead of leaking.
+ */
+fun ContentResolver.detachAll(requests: List<Pair<Uri, String>>): List<Int> {
+    val opened = ArrayList<ParcelFileDescriptor>(requests.size)
+    try {
+        requests.forEach { (uri, mode) -> opened.add(openFileDescriptor(uri, mode) ?: throw FileNotFoundException()) }
+        return opened.map { it.detachFd() }
+    } finally {
+        // Closing a detached descriptor does nothing.
+        opened.forEach { it.close() }
+    }
+}
 
 /** Removes a half-written result. Best effort: not every provider allows it. */
 fun ContentResolver.discard(uri: Uri) {

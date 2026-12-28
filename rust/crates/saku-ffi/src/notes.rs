@@ -1,6 +1,15 @@
 //! Capture, notes and tasks across the boundary.
 
-use saku_notes::{capture, notes, tasks};
+use saku_notes::{capture, notes, overview, tasks};
+
+#[uniffi::remote(Record)]
+pub struct Overview {
+    pub notes: u32,
+    pub open_tasks: u32,
+    pub due_today: u32,
+    pub captures: u32,
+}
+use saku_notes::overview::Overview;
 
 use crate::{SakuCore, SakuError};
 
@@ -42,6 +51,14 @@ use saku_notes::tasks::Task;
 
 #[uniffi::export]
 impl SakuCore {
+    pub fn overview(&self, day_end: i64) -> Res<Overview> {
+        Ok(overview::overview(&self.db, day_end)?)
+    }
+
+    pub fn capture_get(&self, id: String) -> Res<Capture> {
+        Ok(capture::get(&self.db, &id)?)
+    }
+
     pub fn capture_add(&self, text: String, source: String, sensitive: bool) -> Res<Capture> {
         Ok(capture::add(&self.db, &text, &source, sensitive)?)
     }
