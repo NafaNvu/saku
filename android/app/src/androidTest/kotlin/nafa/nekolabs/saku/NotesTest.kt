@@ -25,7 +25,10 @@ class NotesTest {
         ui.onNodeWithTag("note-title").performTextInput("Judul uji")
         ui.onNodeWithTag("note-body").performTextInput("isi catatan")
         ui.onNodeWithText("Simpan").performClick()
+        // The editor also shows the title, so first wait until the list is back.
+        waitFor("Catatan baru")
         waitFor("Judul uji")
+        waitFor("Tugas")
 
         ui.onNodeWithText("Tugas").performClick()
         ui.onNodeWithTag("task-title").performTextInput("Tugas uji")
