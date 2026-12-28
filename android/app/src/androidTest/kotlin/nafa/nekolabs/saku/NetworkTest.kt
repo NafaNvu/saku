@@ -5,7 +5,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,7 +22,7 @@ class NetworkTest {
     @Test
     fun portCheckConnectsToALocalServer() {
         ServerSocket(0, 8, InetAddress.getByName("127.0.0.1")).use { server ->
-            ui.onNodeWithText("Jaringan").performScrollTo().performClick()
+            ui.openTool("Jaringan")
             ui.onNodeWithText("Port / ping TCP").performClick()
             ui.onNodeWithTag("net-target").performTextInput("127.0.0.1")
             ui.onNodeWithTag("net-port").performTextClearance()

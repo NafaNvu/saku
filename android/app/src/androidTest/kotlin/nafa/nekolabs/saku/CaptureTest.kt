@@ -17,7 +17,7 @@ class CaptureTest {
 
     @Test
     fun typedTextIsStoredAndClassified() {
-        ui.onNodeWithText("Tangkap Cepat").performClick()
+        ui.openTool("Tangkap Cepat")
         ui.onNodeWithTag("capture-input").performTextInput("https://example.com/uji")
         ui.onNodeWithText("Simpan").performClick()
         ui.waitUntil(15_000) { ui.onAllNodesWithText("url").fetchSemanticsNodes().isNotEmpty() }

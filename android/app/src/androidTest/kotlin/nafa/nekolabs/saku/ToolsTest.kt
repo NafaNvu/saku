@@ -6,7 +6,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import nafa.nekolabs.saku.ffi.qrEncode
@@ -40,7 +39,7 @@ class ToolsTest {
 
     @Test
     fun qrScreenDrawsACode() {
-        ui.onNodeWithText("Kode QR").performScrollTo().performClick()
+        ui.openTool("Kode QR")
         ui.onNodeWithTag("qr-input").performTextInput("uji")
         ui.onNodeWithText("Buat kode").performClick()
         ui.onNodeWithTag("qr-code").assertExists()
@@ -48,7 +47,7 @@ class ToolsTest {
 
     @Test
     fun converterShowsAResult() {
-        ui.onNodeWithText("Konverter").performScrollTo().performClick()
+        ui.openTool("Konverter")
         ui.onNodeWithTag("convert-input").performTextInput("2,5")
         // Defaults are mm to cm.
         ui.onNodeWithText("0.25 cm").assertExists()

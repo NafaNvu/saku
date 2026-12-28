@@ -20,7 +20,7 @@ class NotesTest {
 
     @Test
     fun writesNoteAndAddsTask() {
-        ui.onNodeWithText("Catatan & Tugas").performClick()
+        ui.openTool("Catatan & Tugas")
         ui.onNodeWithText("Catatan baru").performClick()
         ui.onNodeWithTag("note-title").performTextInput("Judul uji")
         ui.onNodeWithTag("note-body").performTextInput("isi catatan")
