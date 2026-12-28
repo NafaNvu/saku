@@ -54,11 +54,16 @@ adb shell dumpsys activity services $pkg | grep -E 'ServiceRecord|nothing' || ec
 echo "--- CPU while idle ---"
 adb shell dumpsys cpuinfo | grep -i nekolabs || echo "not listed (no measurable CPU use)"
 echo "--- random input, 3000 events ---"
-if ! adb shell monkey -p $pkg -s 7 --pct-syskeys 0 --throttle 30 3000 >/tmp/monkey.txt 2>&1; then
-  grep -A20 -E 'CRASH|ANR|Exception' /tmp/monkey.txt | head -60
+# Old system images have crashing apps of their own (the keyboard on API 26), so keep going past
+# those and fail only for a crash or ANR in this app.
+adb shell monkey -p $pkg -s 7 --pct-syskeys 0 --throttle 30 \
+  --ignore-crashes --ignore-timeouts --ignore-security-exceptions 3000 >/tmp/monkey.txt 2>&1 || true
+if grep -E "(CRASH|NOT RESPONDING): $pkg" /tmp/monkey.txt; then
+  grep -A20 -E "(CRASH|NOT RESPONDING): $pkg" /tmp/monkey.txt | head -60
   exit 1
 fi
-echo "no crash or ANR"
+grep -E 'Events injected|Monkey finished' /tmp/monkey.txt
+echo "no crash or ANR in $pkg"
 echo "--- sizes ---"
 ls -l "$apk" app/build/outputs/bundle/release/app-release.aab | awk '{print $5, $9}'
 unzip -l "$apk" | grep -E 'libsaku\.so' | awk '{print $1, $4}'
