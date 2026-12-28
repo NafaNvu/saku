@@ -1,0 +1,5 @@
+[bindings.kotlin]
+package_name = "nafa.nekolabs.saku.ffi"
+cdylib_name = "saku"
+# Android 8.x lacks Reference.reachabilityFence (API 28).
+java_8_compatible = true

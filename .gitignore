@@ -1,0 +1,10 @@
+target/
+.gradle/
+build/
+local.properties
+*.apk
+*.keystore
+*.jks
+*.p12
+keystore-base64.txt
+password.txt

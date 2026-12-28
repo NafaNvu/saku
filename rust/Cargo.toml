@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/saku-core", "crates/saku-store", "crates/saku-notes", "crates/saku-files", "crates/saku-codec", "crates/saku-net", "crates/saku-ffi", "crates/uniffi-bindgen"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+thiserror = "2"
+age = "0.11"
+sha2 = "0.10"
+rxing = { version = "0.9", default-features = false, features = ["encoders", "decoders", "encoding_rs", "qrcode"] }
+base64 = "0.22"
+# ring instead of the default aws-lc: it cross-compiles to Android without CMake.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+uuid = { version = "1", features = ["v7"] }
+uniffi = "0.33"
+
+# panic stays "unwind" so UniFFI can turn a Rust panic into a Kotlin exception.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
