@@ -42,5 +42,6 @@ fun Throwable.userMessage(): String = when (this) {
     is SakuException.Io -> "Gagal membaca atau menulis berkas ($detail)"
     is SakuException.Network -> "Jaringan gagal ($detail)"
     is SakuException.Storage -> "Database gagal ($detail)"
+    is SakuException.Cancelled -> "Dibatalkan"
     else -> "Gagal: ${javaClass.simpleName}"
 }

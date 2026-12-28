@@ -17,5 +17,6 @@ test-hooks = []
 saku-core = { path = "../saku-core" }
 saku-store = { path = "../saku-store" }
 saku-notes = { path = "../saku-notes" }
+saku-files = { path = "../saku-files" }
 thiserror.workspace = true
 uniffi.workspace = true

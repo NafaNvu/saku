@@ -22,6 +22,7 @@ import nafa.nekolabs.saku.ui.userMessage
 enum class Tool(val id: String, val title: String, val hint: String) {
     CAPTURE("capture", "Tangkap Cepat", "Simpan teks dan tautan"),
     NOTES("notes", "Catatan & Tugas", "Tulis, cari, ingatkan"),
+    FILES("files", "Perkakas Berkas", "Hash, ZIP, enkripsi"),
 }
 
 @Composable

@@ -20,6 +20,8 @@ pub enum CoreError {
     LimitExceeded { limit: &'static str },
     #[error("network error {detail}")]
     Network { detail: String },
+    #[error("cancelled")]
+    Cancelled,
 }
 
 impl From<std::io::Error> for CoreError {

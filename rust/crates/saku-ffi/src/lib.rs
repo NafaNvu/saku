@@ -7,6 +7,7 @@ use saku_store::Db;
 
 uniffi::setup_scaffolding!("saku");
 
+mod files;
 mod notes;
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -25,6 +26,8 @@ pub enum SakuError {
     LimitExceeded { limit: String },
     #[error("network error {detail}")]
     Network { detail: String },
+    #[error("cancelled")]
+    Cancelled,
 }
 
 impl From<CoreError> for SakuError {
@@ -41,6 +44,7 @@ impl From<CoreError> for SakuError {
                 limit: limit.to_owned(),
             },
             CoreError::Network { detail } => Self::Network { detail },
+            CoreError::Cancelled => Self::Cancelled,
         }
     }
 }
