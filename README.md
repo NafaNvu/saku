@@ -2,8 +2,13 @@
 
 Offline-first Android utility hub. Kotlin + Jetpack Compose UI, Rust core, UniFFI between them.
 
+Features: quick capture, notes and tasks, file tools (SHA-256, ZIP, age encryption), QR codes,
+converters, network diagnostics, and a dashboard you can reorder. See `docs/STATUS.md` for what is
+and is not verified.
+
 ## Layout
-- `rust/crates/saku-core` — platform-independent logic
+- `rust/crates/saku-core`, `saku-store` — shared types and SQLite
+- `rust/crates/saku-notes`, `saku-files`, `saku-codec`, `saku-net` — feature logic
 - `rust/crates/saku-ffi` — the only crate Kotlin sees (`libsaku.so`)
 - `android/app` — `nafa.nekolabs.saku`
 - `android/core/ffi` — builds Rust and generates Kotlin bindings
@@ -16,4 +21,5 @@ Rust with `aarch64-linux-android` and `x86_64-linux-android`, `cargo-ndk`.
     scripts/test-interop.sh          # host Kotlin <-> Rust test
     cd android && gradle :app:assembleDebug
 
-GitHub Actions (`.github/workflows/android.yml`) runs all of this and uploads the debug APK.
+GitHub Actions (`.github/workflows/android.yml`) runs all of this and uploads the debug APK, plus a signed release APK when the signing secrets
+are set.

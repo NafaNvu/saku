@@ -1,24 +1,40 @@
-# Status (2026-12-27)
+# Status (2026-12-28)
+
+All ten modules of the implementation order are in place.
 
 | Module | State |
 | --- | --- |
-| 1. Foundation | Built in CI. **Not yet run on a device** |
-| 2. Kotlin-Rust interop | Tested on Linux x86_64 (local and CI). **Not yet run on Android** |
-| 3-10 | Not started |
+| 1. Foundation | Built in CI |
+| 2. Kotlin-Rust interop | Host test and emulator tests |
+| 3. SQLite database | Rust tests and emulator tests |
+| 4. Dark dashboard | Emulator tests |
+| 5. Quick Capture | Rust and emulator tests |
+| 6. Notes and Tasks | Rust and emulator tests |
+| 7. File Toolkit | Rust and emulator tests; system file pickers are not driven by tests |
+| 8. QR and Converter | Rust and emulator tests; **camera scanning is untested** |
+| 9. Network Diagnostics | Rust and emulator tests against loopback; real hosts and TLS untested |
+| 10. Customizable dashboard | Rust and emulator tests (hide and restore; reorder buttons not driven) |
 
-## Verified in GitHub Actions (run 52097341797, branch `foundation`)
-- `cargo fmt --check`, `cargo clippy -D warnings`
-- `cargo test --workspace`: 3 passed
-- `scripts/test-interop.sh`: 5 checks passed
-- `gradle :app:lintDebug :app:assembleDebug`: successful
-- 16 KB zip and ELF alignment check of the debug APK: passed
-- APK holds `libsaku.so` for arm64-v8a and x86_64
+## Verified in GitHub Actions (run 52209333994, branch `foundation`)
+- `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace`
+- Kotlin-Rust host test
+- `lintDebug`, `assembleDebug`, 16 KB alignment check
+- Instrumented tests on x86_64 emulators, API 26 and 35
+- Minified (R8) build launches and loads the Rust core on both
 
 ## Not verified
-- Installing and launching the APK on a phone or emulator
-- Release build (R8 and the keep rules)
+- Any physical ARM64 device
+- A release APK signed with the release key (needs the repository secrets below)
+- Android 17 local network permission prompt (emulators stop at API 35)
 
-## Known housekeeping
-- The workflow's actions run on a deprecated Node 20 runtime (warning only).
-- Debug APKs are signed with a key generated on each CI machine, so a newer build
-  may need the old one uninstalled first. Fix before the app stores real data.
+## Release signing
+Add the Actions secrets `SAKU_KEYSTORE_BASE64` and `SAKU_KEYSTORE_PASSWORD`. The next run then
+uploads `saku-release-apk`. Never commit the keystore or password.
+
+## Planned in the design, not implemented
+- File Toolkit: batch rename, duplicate finder, split/join, image metadata removal
+- Foreground service for long file jobs
+- Encrypted backup export/import, app lock
+- AI and plugin architecture
+- Separate feature Gradle modules (features are packages in `:app`)
+- Monthly task recurrence ignores daylight saving changes
