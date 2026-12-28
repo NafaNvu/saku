@@ -1,6 +1,8 @@
 //! Owns the SQLite connection and schema migrations. Kotlin never opens the file.
 #![forbid(unsafe_code)]
 
+pub mod dashboard;
+
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
