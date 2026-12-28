@@ -140,7 +140,7 @@ pub fn unzip<R: Read + Seek, W: Write>(
     let mut files = Vec::new();
     for i in 0..zip.len() {
         let entry = zip.by_index_raw(i).map_err(zip_err)?;
-        let name = entry.name().to_owned();
+        let name = entry.name().map_err(zip_err)?.into_owned();
         let unsafe_path = name.starts_with('/')
             || name.contains('\\')
             || name.contains('\0')
@@ -291,6 +291,19 @@ mod tests {
             extract(&out, tiny),
             Err(CoreError::LimitExceeded { limit: "size" })
         );
+    }
+
+    #[test]
+    fn rejects_symlinks() {
+        let mut bytes = Cursor::new(Vec::new());
+        let mut w = ZipWriter::new(&mut bytes);
+        w.add_symlink("link", "/etc/passwd", SimpleFileOptions::default())
+            .unwrap();
+        w.finish().unwrap();
+        assert!(matches!(
+            extract(bytes.get_ref(), Limits::default()),
+            Err(CoreError::Validation { .. })
+        ));
     }
 
     #[test]

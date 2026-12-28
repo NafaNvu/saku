@@ -58,9 +58,10 @@ impl Db {
 }
 
 fn migrate(conn: &mut Connection) -> Result<()> {
-    let current: usize = conn
+    let current: u32 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .map_err(db_err)?;
+    let current = current as usize;
     if current > MIGRATIONS.len() {
         // A newer app wrote this file; refuse rather than damage it.
         return Err(CoreError::Storage {
@@ -70,7 +71,7 @@ fn migrate(conn: &mut Connection) -> Result<()> {
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(current) {
         let tx = conn.transaction().map_err(db_err)?;
         tx.execute_batch(sql).map_err(db_err)?;
-        tx.pragma_update(None, "user_version", index + 1)
+        tx.pragma_update(None, "user_version", index as u32 + 1)
             .map_err(db_err)?;
         tx.commit().map_err(db_err)?;
     }
