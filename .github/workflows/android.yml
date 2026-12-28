@@ -89,7 +89,7 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: saku-release-aab
+          name: saku-release-aab${{ steps.release.outputs.signed != 'true' && '-unsigned' || '' }}
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

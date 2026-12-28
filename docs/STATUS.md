@@ -1,31 +1,7 @@
 # Status (2026-12-28)
 
-All ten modules of the implementation order are in place.
-
-| Module | State |
-| --- | --- |
-| 1. Foundation | Built in CI |
-| 2. Kotlin-Rust interop | Host test and emulator tests |
-| 3. SQLite database | Rust tests and emulator tests |
-| 4. Dark dashboard | Emulator tests |
-| 5. Quick Capture | Rust and emulator tests |
-| 6. Notes and Tasks | Rust and emulator tests |
-| 7. File Toolkit | Rust and emulator tests; system file pickers are not driven by tests |
-| 8. QR and Converter | Rust and emulator tests; **camera scanning is untested** |
-| 9. Network Diagnostics | Rust and emulator tests against loopback; real hosts and TLS untested |
-| 10. Customizable dashboard | Rust and emulator tests (hide and restore; reorder buttons not driven) |
-
-## Verified in GitHub Actions (run 52209333994, branch `foundation`)
-- `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace`
-- Kotlin-Rust host test
-- `lintDebug`, `assembleDebug`, 16 KB alignment check
-- Instrumented tests on x86_64 emulators, API 26 and 35
-- Minified (R8) build launches and loads the Rust core on both
-
-## Not verified
-- Any physical ARM64 device
-- A release APK signed with the release key (needs the repository secrets below)
-- Android 17 local network permission prompt (emulators stop at API 35)
+All ten modules are in place (version 0.2.0). Verification results, open findings and known
+limitations are in [AUDIT.md](AUDIT.md). Changes are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Release signing
 Add the Actions secrets `SAKU_KEYSTORE_BASE64` and `SAKU_KEYSTORE_PASSWORD`. The next run then

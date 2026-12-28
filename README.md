@@ -3,8 +3,8 @@
 Offline-first Android utility hub. Kotlin + Jetpack Compose UI, Rust core, UniFFI between them.
 
 Features: quick capture, notes and tasks, file tools (SHA-256, ZIP, age encryption), QR codes,
-converters, network diagnostics, and a dashboard you can reorder. See `docs/STATUS.md` for what is
-and is not verified.
+converters, network diagnostics, and a dashboard you can reorder. See `docs/AUDIT.md` for what is
+and is not verified, and `CHANGELOG.md` for changes.
 
 ## Layout
 - `rust/crates/saku-core`, `saku-store` — shared types and SQLite
@@ -15,7 +15,7 @@ and is not verified.
 
 ## Build
 Requirements: JDK 21, Gradle 9.6.1, Android SDK platform 37.1, NDK 28.2.13676358,
-Rust with `aarch64-linux-android` and `x86_64-linux-android`, `cargo-ndk`.
+Rust with `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android`, `cargo-ndk`.
 
     cd rust && cargo test --workspace
     scripts/test-interop.sh          # host Kotlin <-> Rust test
